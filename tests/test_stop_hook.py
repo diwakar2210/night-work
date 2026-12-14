@@ -31,29 +31,31 @@ def _state(tmp_path, active=True, deadline_offset=0, wrap_requested=False):
     return nw
 
 
-def _decision(out):
-    return json.loads(out.stdout)["hookSpecificOutput"]["decision"]
+def _blocked(out):
+    """Stop schema (both harnesses): {"decision": "block"} keeps the turn
+    going; omit decision to let it end."""
+    return json.loads(out.stdout).get("decision") == "block"
 
 
 def test_stop_inert_without_active(tmp_path):
     _state(tmp_path, active=False)
     out = run_stop(tmp_path)
     assert out.returncode == 0, out.stderr
-    assert _decision(out) == "continue"
+    assert not _blocked(out)  # let the turn end; no shift is active
     assert not (tmp_path / ".night-work" / "wrap-requested").exists()
 
 
 def test_stop_continues_before_deadline(tmp_path):
     _state(tmp_path, deadline_offset=3600)
     out = run_stop(tmp_path)
-    assert _decision(out) == "continue"
+    assert _blocked(out)
     assert "WRAP UP" not in out.stdout
 
 
 def test_stop_wraps_up_at_deadline(tmp_path):
     nw = _state(tmp_path, deadline_offset=-1)
     out = run_stop(tmp_path)
-    assert _decision(out) == "continue"
+    assert _blocked(out)
     assert "WRAP UP" in out.stdout
     assert (nw / "wrap-requested").exists()
 
@@ -61,18 +63,28 @@ def test_stop_wraps_up_at_deadline(tmp_path):
 def test_stop_lets_go_after_grace(tmp_path):
     _state(tmp_path, deadline_offset=-2000, wrap_requested=True)
     out = run_stop(tmp_path, NIGHT_WORK_WRAP_GRACE_SECONDS="600")
-    assert _decision(out) == "stop"
+    assert not _blocked(out)
+
+    assert "decision" not in json.loads(out.stdout)
 
 
 def test_stop_stays_during_grace(tmp_path):
     _state(tmp_path, deadline_offset=-60, wrap_requested=True)
     out = run_stop(tmp_path, NIGHT_WORK_WRAP_GRACE_SECONDS="600")
-    assert _decision(out) == "continue"
+    assert _blocked(out)
+
+
+def test_stop_grace_malformed_env_falls_back(tmp_path):
+    _state(tmp_path, deadline_offset=-60, wrap_requested=True)
+    out = run_stop(tmp_path, NIGHT_WORK_WRAP_GRACE_SECONDS="abc")
+    assert out.returncode == 0, out.stderr
+    assert _blocked(out)  # default grace 900 -> still wrapping up
 
 
 def test_stop_corrupt_deadline_fails_safe(tmp_path):
     _state(tmp_path)
     (tmp_path / ".night-work" / "DEADLINE").write_text("garbage")
     out = run_stop(tmp_path)
-    assert _decision(out) == "stop"
+    assert _blocked(out)  # fail safe: keep the model alive to wrap up
     assert "DEADLINE" in out.stdout
+    assert "WRAP UP" in out.stdout

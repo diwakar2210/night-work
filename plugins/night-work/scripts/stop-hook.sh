@@ -15,7 +15,7 @@ for candidate in python3 python; do
 done
 
 if [ -z "$PY" ]; then
-  echo '{"hookSpecificOutput":{"hookEventName":"Stop","decision":"stop","reason":"no python available to evaluate the night-shift deadline"}}'
+  echo '{"decision":"block","reason":"no python available to evaluate the night-shift deadline"}'
   exit 0
 fi
 
