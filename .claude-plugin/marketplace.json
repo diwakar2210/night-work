@@ -1,0 +1,15 @@
+{
+  "name": "night-work",
+  "description": "Off-hours autonomous coding shifts across Claude Code, Codex, omp, pi and opencode.",
+  "owner": { "name": "Diwakar Bhadriraju" },
+  "plugins": [
+    {
+      "name": "night-work",
+      "source": "./plugins/night-work",
+      "description": "Goal + tracker/requirements → guarded, budgeted off-hours run → evidence-rich morning report.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "keywords": ["night-shift", "autonomous", "overnight", "guards", "tracker"]
+    }
+  ]
+}

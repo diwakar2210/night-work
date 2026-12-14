@@ -1,0 +1,25 @@
+{
+  "name": "night-work",
+  "version": "0.1.0",
+  "description": "Off-hours coding shifts: give a goal, it plans a guarded contract from your tracker and requirements, runs it in the gap of your schedule within a token budget, and reports before you sit down.",
+  "author": {
+    "name": "Diwakar Bhadriraju",
+    "url": "https://github.com/diwakar2210"
+  },
+  "repository": "https://github.com/diwakar2210/night-work",
+  "keywords": ["night-shift", "autonomous", "overnight", "guards", "tracker", "off-hours"],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Night Work",
+    "shortDescription": "Hand any agent CLI a goal at night; wake up to a tested branch and a report.",
+    "longDescription": "Night Work turns your tracker/requirements into a numbered contract, runs it unattended in the complement of your coding hours, enforces scope/branch/budget with deterministic guards, and reports evidence-rich results from git — no guessing, no drift.",
+    "developerName": "Diwakar Bhadriraju",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Plan a night shift: complete rows 14 and 22 from the tracker",
+      "Night shift: fix the login flow per requirements.pdf"
+    ]
+  }
+}

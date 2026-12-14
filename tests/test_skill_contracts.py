@@ -7,9 +7,10 @@ from pathlib import Path
 
 from conftest import REPO_ROOT
 
-SKILLS = REPO_ROOT / "skills"
-SCRIPTS = REPO_ROOT / "scripts"
-TEMPLATES = REPO_ROOT / "templates"
+PLUGIN = REPO_ROOT / "plugins" / "night-work"
+SKILLS = PLUGIN / "skills"
+SCRIPTS = PLUGIN / "scripts"
+TEMPLATES = PLUGIN / "templates"
 
 CONTRACT_SECTIONS = [
     "Goal",

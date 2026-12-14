@@ -17,7 +17,7 @@ Working directory = the project root. Config: `night-work.yaml` in the root
 
 ## Step 1 — Time, never the local clock
 
-Run `scripts/oracle-time.sh` (from the repo root). Output:
+Run `${CLAUDE_PLUGIN_ROOT}/scripts/oracle-time.sh`. Output:
 `<epoch> <ISO-utc> <tzname> verified|unverified` (exit 0 = internet source
 answered, exit 1 = all failed → system fallback).
 

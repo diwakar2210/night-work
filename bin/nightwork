@@ -16,7 +16,7 @@ AGENT="${1:-${NIGHT_WORK_AGENT:-claude}}"
 KEEP="${NIGHT_WORK_KEEP_AWAKE:-1}"
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-KEEP_AWAKE="$SCRIPT_DIR/../scripts/keep-awake.sh"
+KEEP_AWAKE="$SCRIPT_DIR/../plugins/night-work/scripts/keep-awake.sh"
 
 if [ "$KEEP" = "1" ]; then
   "$KEEP_AWAKE" --start || true

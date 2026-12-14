@@ -1,0 +1,30 @@
+# night-work configuration — copy to night-work.yaml at your project root.
+#
+# schedule: when YOU code; the agent works the complement (gaps of 30+ min).
+# Ranges ("mon-fri") and lists are fine; null = a free day.
+schedule:
+  mon-fri: "14:00-23:30"
+  # sat: null          # free day — the agent may own it entirely
+  # sun: "10:00-12:00" # you're around Sundays mornings only
+
+# Wall-clock times above live in this IANA timezone.
+timezone: Asia/Taipei
+
+# tracker: your work tracker — xlsx, csv, pdf…; the agent reads it natively.
+# tracker: "requirements/tracker.xlsx"
+
+# budget: nightly ceilings (overridable per invocation).
+# budget_tokens: 200000
+# budget_usd: 5
+
+# scope: always-allowed dirs on top of each item's allowed dirs.
+# scope:
+#   - src/
+#   - tests/
+
+# require_env: env vars the shift needs; missing → asked at the gate.
+# require_env:
+#   - STAGING_DB_URL
+
+# branch_prefix: shift branches are <prefix>/<date> (default: night-work).
+# branch_prefix: night-work

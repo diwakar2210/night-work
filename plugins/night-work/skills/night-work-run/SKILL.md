@@ -14,7 +14,7 @@ The Stop hook re-invokes this skill when the model tries to end its turn.
 - Re-read `.night-work/contract.md` fully. Continue at the first unchecked
   item/checkpoint. The contract is the source of truth; never work from
   memory of it.
-- Check the time with `scripts/oracle-time.sh`; if the output says
+- Check the time with `${CLAUDE_PLUGIN_ROOT}/scripts/oracle-time.sh`; if the output says
   `unverified` or the oracle fails, record it in the log — the contract's
   deadline still governs.
 - Read `.night-work/blocked.log` if it exists: every blocked attempt is
