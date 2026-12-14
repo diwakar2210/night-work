@@ -4,6 +4,7 @@ controlled stdin/cwd/env, exactly as Claude Code / Codex hooks would."""
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,18 @@ def _git_bash() -> str:
 
 
 BASH = _git_bash()
+
+
+def run_py(script, args=(), stdin="", cwd=None, env=None):
+    """Run a python script with the test interpreter (for non-bash scripts)."""
+    return subprocess.run(
+        [sys.executable, str(script), *args],
+        input=stdin,
+        text=True,
+        capture_output=True,
+        cwd=cwd or REPO_ROOT,
+        env={**os.environ, **(env or {})},
+    )
 
 
 def run_script(script, args=(), stdin="", cwd=None, env=None):
