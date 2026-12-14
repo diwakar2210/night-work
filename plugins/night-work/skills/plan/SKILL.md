@@ -101,8 +101,12 @@ Check:
   as the base in `.night-work/BASE`; the working tree must be committed
   before the run.
 
-Ask everything in ONE batch, then stop asking. No answer → the item is
-parked (question into ledger.md), not guessed.
+Ask everything in ONE batch, then stop asking. Ask through the harness's
+interactive question tool — Claude Code: `AskUserQuestion`; opencode:
+`question`; pi/omp: `night_work_ask`; Codex: its input tool when exposed.
+Batch all questions into one call; only when no interactive tool exists,
+fall back to a numbered prose list and wait for typed answers. No answer
+→ the item is parked (question into ledger.md), not guessed.
 
 ## Step 7 — Write state, hand off
 

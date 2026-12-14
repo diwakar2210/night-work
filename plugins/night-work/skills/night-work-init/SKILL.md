@@ -15,7 +15,10 @@ repo, stop: a shift needs git history to be safe.
 
 ## Step 1 — The tracker (the whole point)
 
-Ask the user, verbatim in spirit:
+Ask interactively when a question tool exists (Claude `AskUserQuestion`,
+opencode `question`, pi/omp `night_work_ask`, Codex its input tool —
+fall back to a numbered prose list). The tracker path is free text:
+always allow a custom answer. Ask, verbatim in spirit:
 
 > "Give me the **complete path** to your tracker file — absolute path, e.g.
 > `C:/Users/you/work/acme/tracker.xlsx` or `/home/you/work/acme/tracker.xlsx`."

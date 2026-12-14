@@ -55,6 +55,13 @@ The Stop hook re-invokes this skill when the model tries to end its turn.
 
 ## Requirement conflicts
 
+In **interactive** mode (you are present), a decision point is an ASK,
+not a park: use the interactive question tool (Claude `AskUserQuestion`,
+opencode `question`, pi/omp `night_work_ask`, Codex its input tool —
+prose fallback only when none exists), record the answer as a contract
+amendment in the Log, and continue. In **autonomous** mode the rule
+below stands: park, never guess.
+
 A requirement that contradicts the repo: NEVER force it through, NEVER
 silently drop it. Write a precisely worded question (row, requirement ID,
 context, options considered) into ledger.md's Parked Questions, mark the

@@ -58,6 +58,11 @@ feasibility against the night budget, and writes `.night-work/contract.md`.
 Approve it, walk away; the shift starts at the gap's start (your schedule's
 complement) and writes `result.md` before you sit back down.
 
+Asking is interactive: the agent asks through the harness's question UI —
+Claude `AskUserQuestion`, opencode `question`, pi/omp the `night_work_ask`
+tool our extensions register, Codex its input tool — falling back to a
+numbered chat list only when no interactive tool exists.
+
 - **Branch prefix** is a guard constant: pushes must land on `night-work/*`.
   A custom `branch_prefix` in yaml only works if `NIGHT_WORK_BRANCH_PREFIX`
   is also set for the hooks environment — v1 answer: keep `night-work`.

@@ -23,7 +23,8 @@ def test_pi_extension_registers_guards_and_stop_loop():
     src = read(PI_EXT)
     for needle in ("tool_call", "tool_result", "agent_before_settle", "continue: true",
                    "guard-bash.sh", "guard-write.sh", "heartbeat.sh", "stop-hook.sh",
-                   "@earendil-works/pi-coding-agent", "findBash"):
+                   "@earendil-works/pi-coding-agent", "findBash", "night_work_ask",
+                   "registerTool"):
         assert needle in src, f"pi extension must contain {needle}"
 
 

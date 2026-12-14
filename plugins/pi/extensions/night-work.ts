@@ -46,6 +46,107 @@ function findScriptsDir(): string | null {
   return candidates.find((c) => existsSync(join(c, "guard-bash.sh"))) ?? null;
 }
 
+/** Interactive question tool for the model. pi/omp expose no model-facing
+ * question tool of their own, so the extension registers one backed by
+ * ctx.ui (select/input — feature-detected, signatures vary by version).
+ * In headless/no-UI contexts it degrades to an explicit "no answer"
+ * string and the skills fall back to asking in prose. */
+type SelectFn = (message: string, options: string[]) => Promise<unknown>;
+type InputFn = (message: string, placeholder?: string) => Promise<unknown>;
+
+function asSelect(value: unknown): SelectFn | null {
+  return typeof value === "function" ? (value as SelectFn) : null;
+}
+
+function asInput(value: unknown): InputFn | null {
+  return typeof value === "function" ? (value as InputFn) : null;
+}
+
+const ASK_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        properties: {
+          question: { type: "string", description: "The question to ask the user" },
+          options: {
+            type: "array",
+            items: { type: "string" },
+            description: "Choices to offer; omit for a free-text answer",
+          },
+          allow_custom: {
+            type: "boolean",
+            description: "Allow a free-text answer alongside the options (default true)",
+          },
+        },
+        required: ["question"],
+      },
+    },
+  },
+  required: ["questions"],
+};
+
+async function askQuestions(ctx: unknown, params: unknown): Promise<string> {
+  const ui = record(record(ctx)?.ui);
+  const list = record(params)?.questions;
+  const questions = Array.isArray(list) ? list : [];
+  const out: string[] = [];
+  for (let i = 0; i < questions.length; i++) {
+    const q = record(questions[i]);
+    const question = text(q?.question) ?? "(no question text)";
+    const raw = q?.options;
+    const options = Array.isArray(raw) ? raw.map((o) => text(o) ?? String(o)).filter(Boolean) : [];
+    const allowCustom = q?.allow_custom !== false;
+
+    let answer: string | undefined;
+    const select = ui ? asSelect(ui.select) : null;
+    const input = ui ? asInput(ui.input) : null;
+    try {
+      if (select && options.length > 0 && !allowCustom) {
+        answer = text(await select(question, options));
+      } else if (select && options.length > 0) {
+        // options plus a free-text escape hatch, when the UI supports both
+        const picked = text(await select(question, [...options, "✏️ Other (type an answer)"]));
+        if (picked && picked.startsWith("✏️") && input) {
+          answer = text(await input(question, "Your answer")) ?? picked;
+        } else {
+          answer = picked;
+        }
+      } else if (input) {
+        answer = text(await input(question, ""));
+      }
+    } catch {
+      answer = undefined; // headless / UI unavailable -> prose fallback upstream
+    }
+    out.push(`${i + 1}. ${question}\n   -> ${answer ?? "(no answer — interactive UI unavailable; ask in plain chat)"}`);
+  }
+  return out.join("\n");
+}
+
+function registerAskTool(pi: ExtensionAPI): void {
+  const host = pi as unknown as { registerTool?: unknown };
+  if (typeof host.registerTool !== "function") return;
+  const registerTool = host.registerTool as (tool: unknown) => void;
+  try {
+    registerTool({
+      name: "night_work_ask",
+      label: "Ask the user",
+      description:
+        "Ask the user one or more interactive questions (multiple choice when options are given, free text otherwise) and return their answers. Use during night-work planning/init whenever a decision is needed; batch every open question into one call.",
+      parameters: ASK_SCHEMA,
+      async execute(_toolCallId: string, params: unknown, _signal: unknown, _onUpdate: unknown, ctx: unknown) {
+        const answers = await askQuestions(ctx, params);
+        return { content: [{ type: "text", text: answers }], details: { answers } };
+      },
+    });
+  } catch {
+    /* registration unsupported in this build — skills fall back to prose */
+  }
+}
+
 /** Message injection whose signature varies across pi/omp versions —
  * feature-detected at runtime; every call is best-effort. */
 interface MessageSender {
@@ -76,6 +177,7 @@ function findBash(): string {
 export default function (pi: ExtensionAPI) {
   const scriptsDir = findScriptsDir();
   const BASH = findBash();
+  registerAskTool(pi);
 
   const run = (script: string, payload: string): { status: number; stdout: string; stderr: string } => {
     if (!scriptsDir) {

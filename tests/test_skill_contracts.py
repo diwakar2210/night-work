@@ -67,7 +67,7 @@ def test_readme_documents_real_skill_commands():
 def test_planner_skill_mentions_deadline_allowlist_branch():
     planner = (SKILLS / "plan" / "SKILL.md").read_text(encoding="utf-8")
     for needle in ("DEADLINE", "allowlist", "branch_prefix", "oracle-time.sh",
-                   "contract.md", "ledger.md", "ACTIVE"):
+                   "contract.md", "ledger.md", "ACTIVE", "AskUserQuestion", "night_work_ask"):
         assert needle in planner, f"planner skill must mention {needle}"
 
 
