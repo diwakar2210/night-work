@@ -1,7 +1,7 @@
 # night-work — Idea One-Pager
 
 - Date: 2026-12-14
-- Status: draft (ideation converged, not yet approved)
+- Status: v1 core implemented (Claude Code + Codex skins) — 2026-12-14; omp/pi/opencode skins scheduled next
 - Working name: `night-work` (brand open)
 - Context: internal product for Sdaemon's company. Inspired by three sibling projects in this workspace: `i-want-to-sleep`, `NightShift` (+24x7), `owloop`. None of them covers all five target harnesses or pins work to a tracker/requirements source of truth.
 

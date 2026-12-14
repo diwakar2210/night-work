@@ -1,6 +1,6 @@
 # night-work v1 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Ship a skill-first Night-Work plugin for Claude Code (first) and Codex that turns a goal + tracker/PDF sources into a guarded, budgeted, schedule-bound off-hours run, ending in a morning report — with zero servers and zero runtime dependencies beyond bash + python3 stdlib.
 
@@ -40,7 +40,7 @@
 **Interfaces:**
 - Produces: `run_script(script: Path, args: list[str], stdin: str = "", cwd: Path | None = None, env: dict | None = None) -> CompletedProcess` in `tests/conftest.py` — the single helper every script test uses: runs `bash <script> <args>` with `stdin`, captured env/cwd, returns the result. `SCRIPTS: Path` fixture pointing at `scripts/`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_conftest_run_script_runs_bash(tmp_path):
@@ -48,18 +48,18 @@ def test_conftest_run_script_runs_bash(tmp_path):
     assert out.returncode == 127
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `uv run pytest tests/test_smoke.py -v` (from `night-work/`; `uv init` + `uv add --dev pytest` first if needed)
 Expected: FAIL — `run_script` undefined (and CAVEAT: returncode may be 1 if bash reports missing file differently; assert `!= 0`).
 
-- [ ] **Step 3: Implement `tests/conftest.py`** — `run_script` via `subprocess.run(["bash", str(script), *args], input=stdin, text=True, capture_output=True, cwd=cwd, env={**os.environ, **(env or {})})` plus `pytest.fixture` `scripts` → `SCRIPTS` path. Create `.gitignore` (`__pycache__/`, `.pytest_cache/`, `.venv/`, `.night-work/` under repo? NO — `.night-work` is runtime state inside the *target* repo; ignore only dev clutter), stub `README.md`.
+- [x] **Step 3: Implement `tests/conftest.py`** — `run_script` via `subprocess.run(["bash", str(script), *args], input=stdin, text=True, capture_output=True, cwd=cwd, env={**os.environ, **(env or {})})` plus `pytest.fixture` `scripts` → `SCRIPTS` path. Create `.gitignore` (`__pycache__/`, `.pytest_cache/`, `.venv/`, `.night-work/` under repo? NO — `.night-work` is runtime state inside the *target* repo; ignore only dev clutter), stub `README.md`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `uv run pytest tests/ -v` · Expected: PASS (1 passed)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaffold script-test harness"
@@ -85,7 +85,7 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
 - jq-optional: if `jq` exists use it to extract `tool_input.command`; else `python3 -c` json parse of stdin; if BOTH parsing and direct grep on full stdin find no command text, BLOCK (fail closed).
 - Script exits 0 silently when input cannot be parsed as JSON at all (some hook events send non-JSON) — NO: fail closed per constraint. If stdin is not valid JSON with a command, exit 2.
 
-- [ ] **Step 1: Write the failing tests** (`tests/test_guard_bash.py`)
+- [x] **Step 1: Write the failing tests** (`tests/test_guard_bash.py`)
   - `test_allows_harmless_command` (stdin `{"tool_input":{"command":"ls -la"}}` → 0)
   - `test_blocks_rm_rf_root` (`rm -rf /` → 2)
   - `test_blocks_rm_rf_home` (`rm -rf ~` → 2)
@@ -99,15 +99,15 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
   - `test_blocks_merge_and_rebase`
   - `test_fail_closed_on_invalid_json` (stdin `not json` → 2)
   - `test_works_without_jq` (env with `PATH` stripped of jq: run with `env {PATH: str(Path('/nonexistent'))}` after copying? simpler: alias jq to a failing script via `PATH` prefix dir containing a fake `jq` that exits 1 — assert still blocks/allows identically; or skip if jq absent locally and note)
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
   Run: `uv run pytest tests/test_guard_bash.py -v` · Expected: FAIL (script missing → run_script returns non-zero; use `not in (0,)`-style asserts: rework asserts so absence of script fails the *allow* tests)
-- [ ] **Step 3: Implement `scripts/guard-bash.sh`**
+- [x] **Step 3: Implement `scripts/guard-bash.sh`**
   - Parse stdin (jq if present, else python3). Extract `command`.
   - Match blocklist with `grep -Eq` per pattern; block = `echo "BLOCKED: <reason>" >&2; exit 2`.
   - Push rule: `git push` present → extract refs args; require ≥1 ref starting `night-work/`, forbid `--force|-f|--delete`; no refs ⇒ block.
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
   Run: `uv run pytest tests/test_guard_bash.py -v` · Expected: PASS (all)
-- [ ] **Step 5: Commit** — `feat(guards): bash command guard`
+- [x] **Step 5: Commit** — `feat(guards): bash command guard`
 
 ---
 
@@ -122,7 +122,7 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
 - Produces: exit 0 = allowed, exit 2 = blocked. With NO allowlist file → everything inside repo root allowed, outside blocked (project guard); allowlist present → paths outside the union of (repo root ∩ allowlist) blocked.
 - Behavior: normalize candidate path: expand `~`, resolve `.`/`..`, absolutize against NIGHT_WORK_ROOT when relative, compare against (a) repo root and (b) each allowlist entry resolved the same way — the comparison is directory-aware: `/root/x` does not match `/root-x`, and `/root/x/y` IS inside `/root/x`.
 
-- [ ] **Step 1: Write the failing tests** (`tests/test_guard_write.py`, each with a tmp repo root and `NIGHT_WORK_ROOT` set)
+- [x] **Step 1: Write the failing tests** (`tests/test_guard_write.py`, each with a tmp repo root and `NIGHT_WORK_ROOT` set)
   - `test_allows_write_inside_repo_root` (no allowlist; path `/tmp/repo/src/a.py` → 0)
   - `test_blocks_write_outside_repo` (path `/elsewhere/x` → 2)
   - `test_blocks_tilde_outside` (`~/evil` → 2)
@@ -131,10 +131,10 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
   - `test_allows_write_inside_allowed_dir` (allowlist `src/`; path `/tmp/repo/src/a.py` → 0)
   - `test_blocks_write_outside_allowlist` (allowlist `src/`; path `/tmp/repo/tests/a.py` → 2)
   - `test_fail_closed_on_missing_path_key` (`{"tool_name":"Write","tool_input":{}}` → 2)
-- [ ] **Step 2: Run tests to verify they fail** — Expected: FAIL
-- [ ] **Step 3: Implement `scripts/guard-write.sh`** — python3 stdlib helper inline (or `guard-write.py` called by the .sh wrapper; simpler: make `guard-write.py` the script — hooks run any executable — but sibling uses .sh; keep `.sh` wrapper exec'ing `python3 guard-write.py` in same dir). Normalization + containment logic per Interfaces.
-- [ ] **Step 4: Run tests to verify they pass** — Expected: PASS
-- [ ] **Step 5: Commit** — `feat(guards): write path guard with allowlist`
+- [x] **Step 2: Run tests to verify they fail** — Expected: FAIL
+- [x] **Step 3: Implement `scripts/guard-write.sh`** — python3 stdlib helper inline (or `guard-write.py` called by the .sh wrapper; simpler: make `guard-write.py` the script — hooks run any executable — but sibling uses .sh; keep `.sh` wrapper exec'ing `python3 guard-write.py` in same dir). Normalization + containment logic per Interfaces.
+- [x] **Step 4: Run tests to verify they pass** — Expected: PASS
+- [x] **Step 5: Commit** — `feat(guards): write path guard with allowlist`
 
 ---
 
@@ -149,7 +149,7 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
 - `stop-hook.py`: stdin hook JSON `{"stop_hook_active":true}` optional; reads `.night-work/ACTIVE`, `.night-work/DEADLINE` (epoch int + ISO). Behavior: no ACTIVE → print `{"hookSpecificOutput":{"hookEventName":"Stop","decision":"continue","reason":"no active night shift"}}` exit 0. ACTIVE and now < deadline → continue with reason "keep working". now ≥ deadline → decision continue ONCE with reason "wrap-up requested" and delete a `.night-work/WRAPUP_REQUESTED` marker logic: a file `.night-work/wrap-requested` written on first wrap-up; subsequent calls before deadline+30min → decision "stop" so the model can end cleanly? i-want-to-sleep's model: at deadline ask to wrap up once, then let go (allow stop). Implement: deadline reached → print decision `continue` with reason `WRAP UP NOW: finish current item, write result.md, delete ACTIVE` and write `.night-work/wrap-requested`; if wrap-requested exists and ACTIVE still present after 15 min grace → decision `stop` reason `wrap-up overdue`; ACTIVE deleted → inert. Missing/corrupt DEADLINE → treat as wrapped (decision continue, reason "no deadline — wrap up when asked"?) NO: corrupt DEADLINE with ACTIVE present → decision `stop` + reason `corrupt deadline file — wrap up now` (fail safe).
 - `oracle-time.sh`: tries `curl -fsS --max-time 10 https://worldtimeapi.org/api/ip` then fallback `https://timeapi.io/api/Time/current/zone?timeZone=UTC`; parses `datetime`/`dateTime` + `timezone`/`timeZone` via python3; cross-checks against `date -u`; prints one line: `<epoch> <ISO-utc> <tzname> verified|unverified`; exit 0 when any source answered (offset >300s → `unverified`), exit 1 when all sources fail (after printing `<epoch> <ISO-utc> system unverified`).
 
-- [ ] **Step 1: Write the failing tests** (tmp `.night-work` fixtures; `run_script` with `env` for `ACTIVE`-sensitive paths — use `cwd=tmp_path` so `.night-work` resolves under it)
+- [x] **Step 1: Write the failing tests** (tmp `.night-work` fixtures; `run_script` with `env` for `ACTIVE`-sensitive paths — use `cwd=tmp_path` so `.night-work` resolves under it)
   - heartbeat: `test_heartbeat_inert_without_active` (no ACTIVE → no heartbeat file created); `test_heartbeat_writes_on_active_run` (ACTIVE present → file exists, content matches ISO regex)
   - oracle: `test_oracle_offline_falls_back_unverified` (PATH pointing at empty dir + `NIGHT_WORK_ORACLE_DISABLED=1`? simpler: env `CURL_BIN` override? Make oracle accept `NIGHT_WORK_CURL` env (default `curl`); test sets it to a script that exits 1 → exit code 1, output ends `unverified`); `test_oracle_parses_worldtimeapi` (fake curl script printing canned worldtimeapi JSON → exit 0, `verified`, correct epoch); `test_oracle_parses_timeapi_fallback` (primary fake curl fails, fallback prints timeapi JSON → exit 0); `test_oracle_flags_large_local_offset` (fake curl prints a datetime 10 min off from real `date -u` — compute from real now → `unverified`, exit 0)
   - stop-hook: run with `python3 scripts/stop-hook.py` directly.
@@ -158,10 +158,10 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
     - `test_stop_wraps_up_at_deadline` (DEADLINE = now-1 → decision continue + reason contains WRAP UP + wrap-requested created)
     - `test_stop_lets_go_after_grace` (wrap-requested exists, now > deadline+15min → decision stop)
     - `test_stop_corrupt_deadline_fails_safe` (DEADLINE garbage → decision stop)
-- [ ] **Step 2: Run tests to verify they fail** — Expected: FAIL
-- [ ] **Step 3: Implement** the three scripts. stop-hook output JSON per Claude Stop hook contract; `--json` flag not needed.
-- [ ] **Step 4: Run tests to verify they pass** — Expected: PASS
-- [ ] **Step 5: Commit** — `feat(liveness): heartbeat, stop-hook deadline, time oracle`
+- [x] **Step 2: Run tests to verify they fail** — Expected: FAIL
+- [x] **Step 3: Implement** the three scripts. stop-hook output JSON per Claude Stop hook contract; `--json` flag not needed.
+- [x] **Step 4: Run tests to verify they pass** — Expected: PASS
+- [x] **Step 5: Commit** — `feat(liveness): heartbeat, stop-hook deadline, time oracle`
 
 ---
 
@@ -176,14 +176,14 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
 - `watchdog.sh`: loop: if `.night-work/ACTIVE` exists and heartbeat older than `NIGHT_WORK_QUIET_MIN` (default 30) minutes → echo timestamp to `.night-work/STALLED` every check; optional `NIGHT_WORK_WATCHDOG_KILL=1` → also `pkill -f` the agent (`claude`/`codex` from `NIGHT_WORK_AGENT` env, default `claude`); `NIGHT_WORK_WATCHDOG_DRYRUN=1` → run exactly one check and exit (for tests). Sleep interval `NIGHT_WORK_WATCHDOG_INTERVAL` default 60.
 - `bin/nightwork`: launcher: `nightwork [agent]` → run keep-awake start, start agent (`NIGHT_WORK_AGENT` default claude, else codex/opencode/omp/pi), on exit keep-awake stop + write `.night-work/INCOMPLETE.md` if `.night-work/ACTIVE` still present (run died before wrap-up).
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `test_keep_awake_check_reports_platform` (exit 0, prints one of darwin/linux/windows)
   - `test_watchdog_dryrun_no_active_is_quiet` (no ACTIVE → exit 0, no STALLED created)
   - `test_watchdog_dryrun_stalls_on_stale_heartbeat` (ACTIVE + heartbeat 40 min old (mtime), `NIGHT_WORK_QUIET_MIN=30`, DRYRUN=1 → STALLED exists, exit 0)
-- [ ] **Step 2: Run to verify fail** — Expected: FAIL
-- [ ] **Step 3: Implement** scripts per Interfaces. `bin/nightwork` chmod +x.
-- [ ] **Step 4: Run to verify pass** — Expected: PASS
-- [ ] **Step 5: Commit** — `feat(runtime): watchdog + keep-awake launcher`
+- [x] **Step 2: Run to verify fail** — Expected: FAIL
+- [x] **Step 3: Implement** scripts per Interfaces. `bin/nightwork` chmod +x.
+- [x] **Step 4: Run to verify pass** — Expected: PASS
+- [x] **Step 5: Commit** — `feat(runtime): watchdog + keep-awake launcher`
 
 ---
 
@@ -204,10 +204,10 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
   7. Write `.night-work/contract.md`, `.night-work/allowlist`, `.night-work/DEADLINE`, `.night-work/ledger.md`, set `.night-work/ACTIVE`, then hand off to runner skill.
 - Contract template: fixed sections: Goal, Deadline+mode, Sources (with derived REQ-IDs the model extracts from PDFs and records), Items table (ref/title/acceptance/allowed-dirs), Scope rules, Budget (caps + per-item), Checkpoints by time, Append-only log.
 
-- [ ] **Step 1: Write `templates/contract.md` and `templates/ledger.md`** from the Interfaces spec.
-- [ ] **Step 2: Write `skills/night-work-plan/SKILL.md`** — full procedure, referencing exact script paths and file names above. Keep the skill self-contained (an LLM reading only this file + the templates can run the whole plan phase).
-- [ ] **Step 3: Verify by reading** — re-read the three files; check every referenced path exists (scripts, template names); check step 6's question-batching is explicit; check CSV-fallback present.
-- [ ] **Step 4: Commit** — `feat(skill): planner + contract/ledger templates`
+- [x] **Step 1: Write `templates/contract.md` and `templates/ledger.md`** from the Interfaces spec.
+- [x] **Step 2: Write `skills/night-work-plan/SKILL.md`** — full procedure, referencing exact script paths and file names above. Keep the skill self-contained (an LLM reading only this file + the templates can run the whole plan phase).
+- [x] **Step 3: Verify by reading** — re-read the three files; check every referenced path exists (scripts, template names); check step 6's question-batching is explicit; check CSV-fallback present.
+- [x] **Step 4: Commit** — `feat(skill): planner + contract/ledger templates`
 
 ---
 
@@ -228,11 +228,11 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
   7. `wake` skill: `/night-work:wake` = wrap-up now (finish current item first); `wake now` = commit in-progress as `[WIP-STOPPED]` then wrap-up.
 - Ledger rules (both skills): append-only; parked questions never asked twice; deferred items = first pick next run.
 
-- [ ] **Step 1: Write failing test** `tests/test_skill_contracts.py`: every `scripts/…` and `templates/…` path referenced in the two SKILL.md files exists on disk; contract template has sections: Goal, Deadline, Sources, Items, Scope rules, Budget, Checkpoints; runner skill mentions `result.md` + `.night-work/blocked.log` + `ACTIVE`.
-- [ ] **Step 2: Run to verify it fails** — Expected: FAIL (skills don't exist yet)
-- [ ] **Step 3: Write `skills/night-work-run/SKILL.md` and `skills/night-work-wake/SKILL.md`** per Interfaces.
-- [ ] **Step 4: Run tests to verify they pass** — Expected: PASS
-- [ ] **Step 5: Commit** — `feat(skill): runner + wake`
+- [x] **Step 1: Write failing test** `tests/test_skill_contracts.py`: every `scripts/…` and `templates/…` path referenced in the two SKILL.md files exists on disk; contract template has sections: Goal, Deadline, Sources, Items, Scope rules, Budget, Checkpoints; runner skill mentions `result.md` + `.night-work/blocked.log` + `ACTIVE`.
+- [x] **Step 2: Run to verify it fails** — Expected: FAIL (skills don't exist yet)
+- [x] **Step 3: Write `skills/night-work-run/SKILL.md` and `skills/night-work-wake/SKILL.md`** per Interfaces.
+- [x] **Step 4: Run tests to verify they pass** — Expected: PASS
+- [x] **Step 5: Commit** — `feat(skill): runner + wake`
 
 ---
 
@@ -247,11 +247,11 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
 - `.codex-plugin/plugin.json` mirrors the same hooks (Codex supports the same hook event set per i-want-to-sleep precedent).
 - `install.sh`: `claude plugin marketplace add <repo-url>` etc. per README, or a `--local` copy into `~/.claude/plugins`-equivalent; keep it a thin script that prints the manual commands + optionally performs the local copy.
 
-- [ ] **Step 1: Write failing test** `tests/test_manifests.py` per Interfaces (parse JSON via python stdlib; check hook command basenames exist under plugin root).
-- [ ] **Step 2: Run to verify it fails** — Expected: FAIL
-- [ ] **Step 3: Implement** manifests + `night-work.yaml.example` (schedule 14:00-23:30 mon-fri commented, timezone, budget, tracker, scope) + `install.sh`.
-- [ ] **Step 4: Run to verify they pass** — Expected: PASS
-- [ ] **Step 5: Commit** — `feat(harness): claude + codex plugin manifests`
+- [x] **Step 1: Write failing test** `tests/test_manifests.py` per Interfaces (parse JSON via python stdlib; check hook command basenames exist under plugin root).
+- [x] **Step 2: Run to verify it fails** — Expected: FAIL
+- [x] **Step 3: Implement** manifests + `night-work.yaml.example` (schedule 14:00-23:30 mon-fri commented, timezone, budget, tracker, scope) + `install.sh`.
+- [x] **Step 4: Run to verify they pass** — Expected: PASS
+- [x] **Step 5: Commit** — `feat(harness): claude + codex plugin manifests`
 
 ---
 
@@ -264,15 +264,15 @@ git add .gitignore pyproject.toml README.md tests/ && git commit -m "chore: scaf
 **Interfaces:**
 - none (docs)
 
-- [ ] **Step 1: Write the README** per file list (use the one-pager's language, keep terse).
-- [ ] **Step 2: Full verification**
+- [x] **Step 1: Write the README** per file list (use the one-pager's language, keep terse).
+- [x] **Step 2: Full verification**
 
 Run: `uv run pytest tests/ -v`
 Expected: ALL PASS
 
-- [ ] **Step 3: Fresh review** — dispatch one fresh `reviewer` agent on the whole branch (skill: requesting-code-review) with the plan + one-pager; fix what it finds; re-run tests if code changed.
-- [ ] **Step 4: Commit** — `docs: v1 readme + plan status`
-- [ ] **Step 5: Push**
+- [x] **Step 3: Fresh review** — dispatch one fresh `reviewer` agent on the whole branch (skill: requesting-code-review) with the plan + one-pager; fix what it finds; re-run tests if code changed.
+- [x] **Step 4: Commit** — `docs: v1 readme + plan status`
+- [x] **Step 5: Push**
 
 ```bash
 git push origin main
