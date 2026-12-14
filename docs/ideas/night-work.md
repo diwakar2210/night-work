@@ -46,8 +46,8 @@ flowchart LR
 
 - Goal is free text; the resolver pulls references out of it:
   - **Tracker rows** — "complete rows 14 and 22": row IDs resolved against the tracker.
-  - **Tracker adapter interface** — Excel via openpyxl today; headers auto-mapped, tolerant of "whatever the sheet looks like". Jira/GitHub adapters later.
-  - **Requirements PDFs** — parsed once into `requirements.md` with numbered IDs (REQ-001…). PDF is the *source of truth*, tracker is *state*.
+  - **Tracker / PDF / DOCX** — read by the agent itself with its native document tools; the skill instructs a CSV-conversion fallback (python3 stdlib) for harnesses without xlsx support. Tracker is *state*, requirement PDFs are *sources of truth*.
+  - The agent derives numbered IDs from PDFs (REQ-001…) at plan time and records them in the ledger for traceability.
   - **Modules/paths** — free-text references to code areas.
 - Business rules derived from rows and files, numbered (T-001…), each with verifiable acceptance.
 
@@ -93,7 +93,7 @@ flowchart LR
 
 ## Harness surface (the 5 skins)
 
-One core, five skins — same scripts behind each harness's extension surface:
+No core to port — one skills+scripts plugin folder, five skins (same scripts behind each harness's hook surface):
 
 | Harness | Skin |
 |---|---|
@@ -110,7 +110,7 @@ i-want-to-sleep's dual-manifest pattern (same scripts, different registrations) 
 ## MVP Scope (v1)
 
 1. One worker only (serial; overlap sequencing in plan).
-2. Trackers: Excel adapter (openpyxl). PDF parsing to numbered `requirements.md`. Jira/GitHub adapters out.
+2. Sources: Excel/PDF/DOCX ingested by the agent natively (fallback: instruction to convert xlsx→CSV with python3 stdlib). No parsing code in the product. Jira/GitHub later — also read by the agent.
 3. Contract + feasibility gate + two-phase plan/run.
 4. Guards + stop-loop + stall detection (Claude Code + Codex first; omp/opencode/pi after the core is proven).
 5. Budget pacing per item / per night.
@@ -129,9 +129,8 @@ i-want-to-sleep's dual-manifest pattern (same scripts, different registrations) 
 
 ## Key Assumptions to Validate
 
-- [ ] An Excel tracker with arbitrary column layouts can be auto-mapped reliably (test against real sheets).
-- [ ] A real requirements PDF parses into numbered requirements without losing meaning (PDF text extraction quality).
-- [ ] Hook surfaces of omp / opencode / pi can enforce the same guards we build for Claude/Codex (may need per-harness downgrades).
+- [ ] All five harnesses ingest xlsx/pdf/docx natively (fallback instruction exists; field-verify per harness on first run).
+- [ ] The five harnesses honor the same hook surfaces (Claude/Codex first; omp/opencode/pi may need per-harness downgrades).
 - [ ] Token pacing (per-item allowances) is predictable enough to re-plan mid-night without thrash.
 - [ ] Internet-time APIs are reliable enough unattended (fallback chain + degradation path works).
 - [ ] A single serial worker drains a realistic nightly backlog (a few rows) — measure on real repos.
@@ -139,9 +138,9 @@ i-want-to-sleep's dual-manifest pattern (same scripts, different registrations) 
 ## Open Questions
 
 - Exact tracker schema conventions (adapt to the user's real sheet as first test input).
-- Write-back to Excel (mark rows done) vs report-only — openpyxl is already a dependency; write-back to a copy by default.
+- Write-back to Excel (mark rows done) vs report-only — no parser shipped; write-back via the agent's own document tools if wanted. Report-only by default.
 - End-of-night policy when an item is mid-flight: commit as `[WIP]` (default) vs park uncommitted.
-- Tech stack for the core: Python (borrowed pattern from both siblings) vs TypeScript (native for omp/opencode skins). Not yet decided — next conversation.
+- ~~Tech stack for the core~~ — resolved 2026-12-14: **there is no core**. The product is skills + minimal deterministic scripts (bash, python3 stdlib, curl; no pip deps, no server, runs on any laptop). TS only where a harness skin later demands it (omp/opencode).
 - Naming/branding for the company product; MIT vs internal license.
 - Where per-project config lives (`night-work.yaml` in the repo root) — assume yes.
 
@@ -157,4 +156,6 @@ i-want-to-sleep's dual-manifest pattern (same scripts, different registrations) 
 
 ## Approach Notes (for the record)
 
-Conversation traced the three siblings and fused: i-want-to-sleep's takeover/report mechanics, NightShift's runbook/guards/cost governor, owloop's fresh-context + deterministic verification. The decisive difference we chose: **the contract (from tracker/PDF/goal) is the source of truth, and everything deterministic — guards, budget, git evidence, gates — enforces or verifies it**. The model's claims are never the evidence.
+Conversation traced the three siblings and fused: i-want-to-sleep's takeover/report mechanics, NightShift's runbook/guards/cost governor, owloop's fresh-context + deterministic verification. The decisive difference we chose: **the contract (from tracker/PDF/goal) is the source of truth, and everything deterministic — guards, git evidence, gates — enforces or verifies it**. The model's claims are never the evidence.
+
+Architecture decision (2026-12-14): **skill-first, minimal-deterministic** — the LLM owns every interpretive step (reading Excel/PDF/DOCX, planning, budgeting, ledger, report, test audit) via SKILL.md instructions; the shipped scripts own only what an LLM cannot audit itself: command/write guards, heartbeat, stop-hook deadline, internet-time oracle, watchdog, keep-awake. No server, no parsers, no runtime install. i-want-to-sleep's plugin shape; owloop's Python core explicitly not followed.
