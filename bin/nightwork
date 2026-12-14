@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# nightwork — launcher for an off-hours agent session.
+#
+#   nightwork [agent-command]
+#
+# Keeps the machine awake for the session (NIGHT_WORK_KEEP_AWAKE=0 skips),
+# runs the agent (NIGHT_WORK_AGENT env or first argument; default claude),
+# releases keep-awake, and if .night-work/ACTIVE still exists when the
+# agent exits, writes .night-work/INCOMPLETE.md — the shift died before it
+# wrapped up, and that must not look like a finished night.
+set -u
+
+ROOT="${NIGHT_WORK_ROOT:-$(pwd)}"
+ROOT=$(printf '%s' "$ROOT" | sed 's/\\/\//g')
+AGENT="${1:-${NIGHT_WORK_AGENT:-claude}}"
+KEEP="${NIGHT_WORK_KEEP_AWAKE:-1}"
+
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+KEEP_AWAKE="$SCRIPT_DIR/../scripts/keep-awake.sh"
+
+if [ "$KEEP" = "1" ]; then
+  "$KEEP_AWAKE" --start || true
+fi
+
+"$AGENT"
+rc=$?
+
+if [ "$KEEP" = "1" ]; then
+  "$KEEP_AWAKE" --stop || true
+fi
+
+if [ -f "$ROOT/.night-work/ACTIVE" ]; then
+  mkdir -p "$ROOT/.night-work"
+  {
+    echo "# INCOMPLETE — the night shift ended before wrap-up"
+    echo
+    echo "The agent session exited while ACTIVE still existed. Either the"
+    echo "session died or was closed without writing result.md."
+    if [ -f "$ROOT/.night-work/heartbeat" ]; then
+      echo
+      echo "Last heartbeat: $(cat "$ROOT/.night-work/heartbeat")"
+    fi
+  } > "$ROOT/.night-work/INCOMPLETE.md"
+fi
+
+exit $rc
