@@ -83,13 +83,16 @@ self-approve.
    - weakened tests (assertions removed / changed to skips),
    - newly skipped tests (skip / skipif / xfail added),
    and list them in the report. Do not fix them silently — report them.
-3. Write `result.md` from the canonical template
+3. Write `./result.md` **at the project root** (user-visible, git-trackable —
+   never inside `.night-work/`) from the canonical template
    (`${CLAUDE_PLUGIN_ROOT}/templates/report.md`) — one format for every
    harness, so the morning look is identical everywhere. Then render the
    browser view: `${CLAUDE_PLUGIN_ROOT}/scripts/report-html.py result.md`
-   (writes `result.html` next to it). Delete `.night-work/ACTIVE` (the
-   shift ends — the Stop hook goes inert), post the report summary in chat
-   (the format below), ending with both file paths.
+   (writes `./result.html` next to it). The stop hook will not let the turn
+   settle during grace until `result.md` exists — do not finish without it.
+   Delete `.night-work/ACTIVE` (the shift ends — the Stop hook goes inert),
+   post the report summary in chat (the format below), ending with both
+   file paths.
 
 ## result.md format (the template's sections)
 

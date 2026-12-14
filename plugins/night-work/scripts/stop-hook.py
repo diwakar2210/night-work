@@ -77,6 +77,17 @@ def main():
     if now - deadline >= grace:
         return out(False, "wrap-up overdue — ending the turn")
 
+    # The morning report is the deliverable: do not settle without it.
+    # (Checked at the project root — the canonical location — or state dir.)
+    report_at_root = os.path.join(root, "result.md")
+    report_in_state = os.path.join(nw, "result.md")
+    if not (os.path.exists(report_at_root) or os.path.exists(report_in_state)):
+        return out(
+            True,
+            "WRAP UP: write result.md (from templates/report.md) and render "
+            "result.html NOW, then delete .night-work/ACTIVE",
+        )
+
     return out(True, "wrap-up in progress")
 
 

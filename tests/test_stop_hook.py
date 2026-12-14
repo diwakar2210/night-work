@@ -81,6 +81,23 @@ def test_stop_grace_malformed_env_falls_back(tmp_path):
     assert _blocked(out)  # default grace 900 -> still wrapping up
 
 
+def test_stop_grace_blocks_until_report_exists(tmp_path):
+    """Wrap-up requested but no result.md yet -> keep the model alive with
+    an explicit write-the-report instruction (the morning deliverable)."""
+    _state(tmp_path, deadline_offset=-60, wrap_requested=True)
+    out = run_stop(tmp_path, NIGHT_WORK_WRAP_GRACE_SECONDS="600")
+    assert _blocked(out)
+    assert "result.md" in out.stdout
+
+
+def test_stop_grace_releases_to_wrapup_progress_with_report(tmp_path):
+    _state(tmp_path, deadline_offset=-60, wrap_requested=True)
+    (tmp_path / "result.md").write_text("# report\n")
+    out = run_stop(tmp_path, NIGHT_WORK_WRAP_GRACE_SECONDS="600")
+    assert _blocked(out)
+    assert "wrap-up in progress" in out.stdout
+
+
 def test_stop_corrupt_deadline_fails_safe(tmp_path):
     _state(tmp_path)
     (tmp_path / ".night-work" / "DEADLINE").write_text("garbage")
