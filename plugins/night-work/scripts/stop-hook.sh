@@ -8,6 +8,7 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
 PY=""
 for candidate in python3 python; do
+  case "$(command -v "$candidate" 2>/dev/null)" in *WindowsApps*) continue ;; esac
   if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import json' >/dev/null 2>&1; then
     PY="$candidate"
     break
