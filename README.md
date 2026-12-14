@@ -39,6 +39,13 @@ codex plugin add night-work@night-work
 codex --yolo                               # then /hooks → trust night-work
 ```
 
+**Once per project**, declare where your tracker lives (absolute path) plus
+schedule/timezone/budget — the Init skill writes `night-work.yaml`:
+
+```
+/night-work:night-work-init
+```
+
 Then, in a session that already has your project open:
 
 ```
@@ -120,9 +127,11 @@ asked twice).
 
 | Harness | Status |
 |---|---|
-| Claude Code ≥ 2.1.139 | ✅ v1 ships it (plugin + hooks) |
-| Codex CLI ≥ 0.122 | ✅ v1 ships it (same scripts, trust hooks once) |
-| oh-my-pi (omp), pi, opencode | ⏳ shapes defined; skills content is portable — skins next |
+| Claude Code ≥ 2.1.139 | ✅ ships it (plugin + hooks) |
+| Codex CLI ≥ 0.122 | ✅ ships it (same scripts, trust hooks once) |
+| oh-my-pi (omp) | ✅ extension skin (`plugins/omp/`) |
+| pi | ✅ extension skin (`plugins/pi/`) |
+| opencode | ✅ plugin skin (`plugins/opencode/.opencode/plugins/`) |
 
 ## Known traps (found the hard way, in this repo's own commits)
 
@@ -149,6 +158,8 @@ deterministic-verification, guard, and runbook ideas respectively; the
 skill-first architecture is i-want-to-sleep's shape, deliberately not a
 server.
 
-Status: v1 core (Claude Code + Codex). v2 recorded in the spec: multi-worker
-with per-worker repos/PRs, omp/pi/opencode skins, report push notifications,
-requirements-PDF diffing.
+Status: v1+skins (Claude Code, Codex, omp, pi, opencode). The morning
+report is one canonical format everywhere (`templates/report.md` →
+`result.md` + rendered `result.html`). v2 recorded in the spec: multi-worker
+with per-worker repos/PRs, report push notifications, requirements-PDF
+diffing.

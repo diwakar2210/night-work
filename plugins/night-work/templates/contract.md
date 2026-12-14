@@ -79,6 +79,7 @@ the tail (defer the lowest-priority item), log the trim here and in ledger.md.
 - [ ] Finish or park the current item (unfinished → commit `[WIP]`)
 - [ ] Test audit: diff the tests dir vs the shift's base commit — deleted,
       weakened (assertions removed), or skipped tests
-- [ ] Write `result.md` (see runner skill for the format)
+- [ ] Write `result.md` from `templates/report.md`, then render `result.html`
+      via `scripts/report-html.py result.md` (see runner skill)
 - [ ] Delete `.night-work/ACTIVE`
 - [ ] Post the report summary in chat

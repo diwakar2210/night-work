@@ -42,7 +42,10 @@ goal needs), `branch_prefix` (default `night-work`)):
 
 ## Step 3 — Resolve the goal into sources
 
-The goal is free text. Extract:
+The goal is free text. The tracker FILE comes from `night-work.yaml`'s
+`tracker:` key (declared with a complete absolute path by
+`/night-work:night-work-init`). Absent from config → ask for the complete
+path NOW, at the gate — never guess where a tracker lives.
 
 - **Tracker row refs** — `row 14`, `rows 14 and 22`, `R-014` → those rows.
 - **Document paths** — PDF/DOCX/XLSX paths mentioned → sources of truth.
