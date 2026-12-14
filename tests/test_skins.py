@@ -23,7 +23,7 @@ def test_pi_extension_registers_guards_and_stop_loop():
     src = read(PI_EXT)
     for needle in ("tool_call", "tool_result", "agent_before_settle", "continue: true",
                    "guard-bash.sh", "guard-write.sh", "heartbeat.sh", "stop-hook.sh",
-                   "@earendil-works/pi-coding-agent"):
+                   "@earendil-works/pi-coding-agent", "findBash"):
         assert needle in src, f"pi extension must contain {needle}"
 
 
@@ -39,7 +39,8 @@ def test_omp_extension_matches_pi_except_import():
 def test_opencode_plugin_registers_guards_and_idle_loop():
     src = read(OC_PLUGIN)
     for needle in ("tool.execute.before", "tool.execute.after", "session.idle",
-                   "session.prompt", "guard-bash.sh", "guard-write.sh", "stop-hook.sh"):
+                   "session.prompt", "guard-bash.sh", "guard-write.sh", "stop-hook.sh",
+                   "findBash"):
         assert needle in src, f"opencode plugin must contain {needle}"
 
 

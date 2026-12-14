@@ -53,8 +53,29 @@ interface MessageSender {
   sendUserMessage?: (text: string) => unknown;
 }
 
+/** Real bash, not the WSL shim: on Windows, PATH's first `bash` is
+ * system32\bash.exe (WSL), which cannot run our scripts. Prefer Git Bash
+ * by install path, then the first PATH hit outside system32. */
+function findBash(): string {
+  if (process.platform === "win32") {
+    const pf = process.env.ProgramFiles ?? "C:\\Program Files";
+    for (const c of [join(pf, "Git", "bin", "bash.exe"), join(pf, "Git", "usr", "bin", "bash.exe")]) {
+      if (existsSync(c)) return c;
+    }
+    const where = spawnSync("where", ["bash"], { encoding: "utf8" });
+    const good = (where.stdout ?? "")
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .find((l) => !/system32/i.test(l));
+    if (good) return good;
+  }
+  return "bash";
+}
+
 export default function (pi: ExtensionAPI) {
   const scriptsDir = findScriptsDir();
+  const BASH = findBash();
 
   const run = (script: string, payload: string): { status: number; stdout: string; stderr: string } => {
     if (!scriptsDir) {
@@ -65,13 +86,14 @@ export default function (pi: ExtensionAPI) {
           "night-work: guard scripts not found. Set NIGHT_WORK_PLUGIN_ROOT to the night-work plugin directory (the folder containing scripts/).",
       };
     }
-    const r = spawnSync("bash", [join(scriptsDir, script)], {
+    const r = spawnSync(BASH, [join(scriptsDir, script)], {
       input: payload,
       encoding: "utf8",
       timeout: 20_000,
       cwd: process.cwd(),
     });
     return {
+      // Fail closed: spawn failure (null status) or ANY nonzero exit blocks.
       status: r.status ?? 2,
       stdout: (r.stdout ?? "").trim(),
       stderr: (r.stderr ?? "").trim(),
@@ -90,7 +112,7 @@ export default function (pi: ExtensionAPI) {
       const command = text(input.command);
       if (command !== undefined) {
         const r = run("guard-bash.sh", hookPayload({ command }));
-        if (r.status === 2) {
+        if (r.status !== 0) {
           return { block: true, reason: r.stderr || "Blocked by the night-work guard" };
         }
       }
@@ -100,7 +122,7 @@ export default function (pi: ExtensionAPI) {
       const filePath = text(input.path) ?? text(input.filePath);
       if (filePath !== undefined) {
         const r = run("guard-write.sh", hookPayload({ file_path: filePath }));
-        if (r.status === 2) {
+        if (r.status !== 0) {
           return { block: true, reason: r.stderr || "Blocked by the night-work guard" };
         }
       }

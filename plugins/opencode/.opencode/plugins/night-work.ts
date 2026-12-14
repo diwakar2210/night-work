@@ -60,8 +60,29 @@ function findScriptsDir(): string | null {
   return candidates.find((c) => existsSync(join(c, "guard-bash.sh"))) ?? null;
 }
 
+/** Real bash, not the WSL shim: on Windows, PATH's first `bash` is
+ * system32\bash.exe (WSL), which cannot run our scripts. Prefer Git Bash
+ * by install path, then the first PATH hit outside system32. */
+function findBash(): string {
+  if (process.platform === "win32") {
+    const pf = process.env.ProgramFiles ?? "C:\\Program Files";
+    for (const c of [join(pf, "Git", "bin", "bash.exe"), join(pf, "Git", "usr", "bin", "bash.exe")]) {
+      if (existsSync(c)) return c;
+    }
+    const where = spawnSync("where", ["bash"], { encoding: "utf8" });
+    const good = (where.stdout ?? "")
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .find((l) => !/system32/i.test(l));
+    if (good) return good;
+  }
+  return "bash";
+}
+
 export const NightWork = async (ctx: OpencodeContext) => {
   const scriptsDir = findScriptsDir();
+  const BASH = findBash();
 
   const run = (script: string, payload: string): { status: number; stdout: string; stderr: string } => {
     if (!scriptsDir) {
@@ -72,13 +93,14 @@ export const NightWork = async (ctx: OpencodeContext) => {
           "night-work: guard scripts not found. Set NIGHT_WORK_PLUGIN_ROOT to the night-work plugin directory (the folder containing scripts/).",
       };
     }
-    const r = spawnSync("bash", [join(scriptsDir, script)], {
+    const r = spawnSync(BASH, [join(scriptsDir, script)], {
       input: payload,
       encoding: "utf8",
       timeout: 20_000,
       cwd: ctx.worktree || ctx.directory,
     });
     return {
+      // Fail closed: spawn failure (null status) or ANY nonzero exit blocks.
       status: r.status ?? 2,
       stdout: (r.stdout ?? "").trim(),
       stderr: (r.stderr ?? "").trim(),
@@ -90,7 +112,7 @@ export const NightWork = async (ctx: OpencodeContext) => {
 
   const blockIfGuarded = (script: string, toolInput: Record<string, unknown>): void => {
     const r = run(script, hookPayload(toolInput));
-    if (r.status === 2) {
+    if (r.status !== 0) {
       throw new Error(r.stderr || "Blocked by the night-work guard");
     }
   };
