@@ -22,16 +22,20 @@ check_once() {
 
   HB="$ROOT/.night-work/heartbeat"
   if [ -f "$HB" ]; then
-    age=$(( $(date +%s) - $(date -r "$HB" +%s) ))
+    # Portable mtime: GNU `stat -c %Y`, BSD/macOS `stat -f %m`
+    # (GNU `date -r file` means epoch-seconds on BSD — unusable here).
+    mtime=$(stat -c %Y "$HB" 2>/dev/null || stat -f %m "$HB" 2>/dev/null || echo 0)
+    age=$(( $(date +%s) - mtime ))
   else
     age=999999
   fi
 
   if [ "$age" -gt $((QUIET * 60)) ]; then
     mkdir -p "$ROOT/.night-work"
-    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) no heartbeat for ${age}s" >> "$ROOT/.night-work/STALLED"
+    # Overwrite, don't append forever: STALLED is current-state, not a log.
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) no heartbeat for ${age}s agent=$AGENT" > "$ROOT/.night-work/STALLED"
     if [ "$KILL_AGENT" = "1" ]; then
-      pkill -f "$AGENT" 2>/dev/null || true
+      pkill -f "(^|[/ ])${AGENT}($| )" 2>/dev/null || true
     fi
   fi
 }

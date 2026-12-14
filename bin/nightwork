@@ -13,18 +13,31 @@ set -u
 ROOT="${NIGHT_WORK_ROOT:-$(pwd)}"
 ROOT=$(printf '%s' "$ROOT" | sed 's/\\/\//g')
 AGENT="${1:-${NIGHT_WORK_AGENT:-claude}}"
+if [ $# -gt 0 ]; then shift; fi   # remaining args forward to the agent
 KEEP="${NIGHT_WORK_KEEP_AWAKE:-1}"
+WATCH="${NIGHT_WORK_WATCHDOG:-1}"
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-KEEP_AWAKE="$SCRIPT_DIR/../plugins/night-work/scripts/keep-awake.sh"
+PLUGIN="$SCRIPT_DIR/../plugins/night-work"
+KEEP_AWAKE="$PLUGIN/scripts/keep-awake.sh"
+WATCHDOG="$PLUGIN/scripts/watchdog.sh"
 
 if [ "$KEEP" = "1" ]; then
-  "$KEEP_AWAKE" --start || true
+  "$KEEP_AWAKE" --start || echo "WARNING: keep-awake failed to engage — the machine may sleep mid-shift" >&2
+fi
+if [ "$KEEP" = "1" ] && [ "$WATCH" = "1" ]; then
+  mkdir -p "$ROOT/.night-work"
+  NIGHT_WORK_ROOT="$ROOT" nohup bash "$WATCHDOG" >/dev/null 2>&1 &
+  echo $! > "$ROOT/.night-work/watchdog.pid"
 fi
 
-"$AGENT"
+"$AGENT" "$@"
 rc=$?
 
+if [ -f "$ROOT/.night-work/watchdog.pid" ]; then
+  kill "$(cat "$ROOT/.night-work/watchdog.pid")" 2>/dev/null || true
+  rm -f "$ROOT/.night-work/watchdog.pid"
+fi
 if [ "$KEEP" = "1" ]; then
   "$KEEP_AWAKE" --stop || true
 fi

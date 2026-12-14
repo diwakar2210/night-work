@@ -22,51 +22,47 @@ for candidate in python3 python; do
   fi
 done
 
+epoch=""
 json=""
 tz=""
 for url in "https://worldtimeapi.org/api/ip" "https://timeapi.io/api/Time/current/zone?timeZone=UTC"; do
   body=$("$CURL" -fsS --max-time 10 "$url" 2>/dev/null) || continue
   [ -n "$PY" ] || continue
   parsed=$(printf '%s' "$body" | "$PY" -c '
-import json, sys
+import json, sys, datetime
 try:
     d = json.load(sys.stdin)
 except Exception:
     raise SystemExit(1)
 if isinstance(d, dict) and "datetime" in d:
-    print(d["datetime"], d.get("timezone", "Etc/UTC"))
+    s, tz = d["datetime"], d.get("timezone", "Etc/UTC")
 elif isinstance(d, dict) and "dateTime" in d:
-    print(d["dateTime"], d.get("timeZone", "Etc/UTC"))
+    s, tz = d["dateTime"], d.get("timeZone", "Etc/UTC")
 else:
     raise SystemExit(1)
+dt = datetime.datetime.fromisoformat(s)
+if dt.tzinfo is None:  # offset-less body (timeapi shape): it is UTC, not local
+    dt = dt.replace(tzinfo=datetime.timezone.utc)
+print(int(dt.timestamp()), dt.isoformat(), tz)
 ' 2>/dev/null) || continue
-  json=$(printf '%s' "$parsed" | cut -d' ' -f1)
-  tz=$(printf '%s' "$parsed" | cut -d' ' -f2-)
-  [ -n "$json" ] && break
+  epoch=$(printf '%s' "$parsed" | cut -d' ' -f1)
+  json=$(printf '%s' "$parsed" | cut -d' ' -f2)
+  tz=$(printf '%s' "$parsed" | cut -d' ' -f3-)
+  [ -n "$epoch" ] && break  # parsed AND convertible; else try the next source
 done
 
 local_epoch=$(date -u +%s)
 
-if [ -n "$json" ] && [ -n "$PY" ]; then
-  epoch=$(printf '%s' "$json" | "$PY" -c '
-import sys
-import datetime
-try:
-    print(int(datetime.datetime.fromisoformat(sys.stdin.read().strip()).timestamp()))
-except Exception:
-    raise SystemExit(1)
-' 2>/dev/null) || epoch=""
-  if [ -n "$epoch" ]; then
-    delta=$((local_epoch - epoch))
-    [ "$delta" -lt 0 ] && delta=$(( -delta ))
-    if [ "$delta" -le 300 ]; then
-      state="verified"
-    else
-      state="unverified"
-    fi
-    echo "$epoch $json $tz $state"
-    exit 0
+if [ -n "$epoch" ]; then
+  delta=$((local_epoch - epoch))
+  [ "$delta" -lt 0 ] && delta=$(( -delta ))
+  if [ "$delta" -le 300 ]; then
+    state="verified"
+  else
+    state="unverified"
   fi
+  echo "$epoch $json $tz $state"
+  exit 0
 fi
 
 echo "$local_epoch $(date -u +%Y-%m-%dT%H:%M:%SZ) system unverified"

@@ -41,6 +41,10 @@ Item loop rules (immutable):
 
 ## Scope Rules (immutable)
 
+> Enforcement honesty: the write guard enforces the **union** of all items'
+> allowed dirs (the allowlist). Per-item confinement to its own dirs is
+> runner discipline (skill rule), not guard-enforced in v1.
+
 1. Never write outside the allowed dirs — the write guard enforces the same rule.
 2. Never install packages, merge, rebase, reset --hard, force-push, or push
    outside `night-work/*`.

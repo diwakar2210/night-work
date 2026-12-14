@@ -1,6 +1,6 @@
 ---
-name: night-work-plan
-description: Plan an off-hours coding shift from a goal + tracker/requirements sources. Invoke with /night-work or when the user says they are going to sleep / away and want work done. Produces the contract (.night-work/), asks every needed question up front, hands off to night-work-run.
+name: plan
+description: Plan an off-hours coding shift from a goal + tracker/requirements sources. Invoke with /night-work:plan (Claude Code), $plan (Codex), or when the user says they are going to sleep / away and want work done. Produces the contract (.night-work/), asks every needed question up front, hands off to the run skill.
 ---
 
 # Night-Work Plan
@@ -94,8 +94,9 @@ Check:
 - Feasibility verdict: state plainly what will be done by the deadline and
   what will not (missing credentials, third-party sign-off, scope too big).
   Ask the user to provide what is missing; amend the contract with answers.
-- Repository state: must be a git repo; current HEAD recorded as the base in
-  `.night-work/BASE`; the working tree must be committed before the run.
+- Repository state: must be a git repo; current HEAD (hash + branch) recorded
+  as the base in `.night-work/BASE`; the working tree must be committed
+  before the run.
 
 Ask everything in ONE batch, then stop asking. No answer → the item is
 parked (question into ledger.md), not guessed.
@@ -107,8 +108,11 @@ Write (all under `.night-work/`, which is always writable — the guards know):
 1. `contract.md` — the filled contract from Step 5
 2. `allowlist` — one allowed dir per line (repo-relative), plus `scope` dirs
 3. `DEADLINE` — `<epoch> <ISO-UTC>` on one line
-4. `ledger.md` — refresh from template; parked questions + deferred items
-5. `BASE` — the base branch name (current branch)
+4. `ledger.md` — create from template ONLY if absent (never overwrite;
+   it is append-learned state: parked questions and deferrals persist)
+5. `BASE` — two lines: line 1 the base **commit hash** (`git rev-parse HEAD`
+   — the runner diffs the shift against it), line 2 the base branch name
+   (the branch the morning merge request should target)
 6. Create the branch: `git checkout -b <branch_prefix>/<date>`
    (forked from current HEAD, recorded in `BASE`)
 7. `ACTIVE` — touch it LAST: the shift is now live

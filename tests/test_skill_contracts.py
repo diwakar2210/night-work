@@ -50,20 +50,29 @@ def test_contract_template_has_required_sections():
 
 
 def test_runner_skill_mentions_state_contract_points():
-    runner = (SKILLS / "night-work-run" / "SKILL.md").read_text(encoding="utf-8")
-    for needle in ("result.md", "blocked.log", "ACTIVE", "ledger.md", "contract.md"):
+    runner = (SKILLS / "run" / "SKILL.md").read_text(encoding="utf-8")
+    for needle in ("result.md", "blocked.log", "ACTIVE", "ledger.md", "contract.md", "STALLED"):
         assert needle in runner, f"runner skill must mention {needle}"
 
 
+def test_readme_documents_real_skill_commands():
+    """Claude skills run as /<plugin>:<skill>; Codex as $<skill>. The old
+    `/night-work` fast-path typed in four places did nothing."""
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "/night-work:plan" in readme
+    wake = (SKILLS / "wake" / "SKILL.md").read_text(encoding="utf-8")
+    assert "/night-work:wake" in wake
+
+
 def test_planner_skill_mentions_deadline_allowlist_branch():
-    planner = (SKILLS / "night-work-plan" / "SKILL.md").read_text(encoding="utf-8")
+    planner = (SKILLS / "plan" / "SKILL.md").read_text(encoding="utf-8")
     for needle in ("DEADLINE", "allowlist", "branch_prefix", "oracle-time.sh",
                    "contract.md", "ledger.md", "ACTIVE"):
         assert needle in planner, f"planner skill must mention {needle}"
 
 
 def test_wake_skill_wip_stopped_contract():
-    wake = (SKILLS / "night-work-wake" / "SKILL.md").read_text(encoding="utf-8")
+    wake = (SKILLS / "wake" / "SKILL.md").read_text(encoding="utf-8")
     assert "WIP-STOPPED" in wake
     assert "ACTIVE" in wake
     assert "result.md" in wake

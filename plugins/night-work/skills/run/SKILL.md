@@ -1,5 +1,5 @@
 ---
-name: night-work-run
+name: run
 description: Execute an active night-work shift: follow the contract item by item, verify with shell acceptance, commit per item, pace the budget, wrap up at the deadline with result.md. Invoked by the plan phase and by the Stop hook at every turn end while .night-work/ACTIVE exists.
 ---
 
@@ -14,6 +14,10 @@ The Stop hook re-invokes this skill when the model tries to end its turn.
 - Re-read `.night-work/contract.md` fully. Continue at the first unchecked
   item/checkpoint. The contract is the source of truth; never work from
   memory of it.
+- Check `.night-work/STALLED` if present: the watchdog recorded a silence.
+  Note it in the contract Log, truncate the file (the watchdog owns it),
+  and continue — a stall usually means a prompt sat unanswered or a
+  compaction ate the plan; recover before pushing on.
 - Check the time with `${CLAUDE_PLUGIN_ROOT}/scripts/oracle-time.sh`; if the output says
   `unverified` or the oracle fails, record it in the log — the contract's
   deadline still governs.

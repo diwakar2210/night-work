@@ -1,5 +1,5 @@
 ---
-name: night-work-wake
+name: wake
 description: End an active night-work shift early. /night-work:wake finishes the current item then wraps up; /night-work:wake now commits in-flight work as [WIP-STOPPED] and wraps up immediately.
 ---
 

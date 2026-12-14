@@ -8,6 +8,10 @@
 set -u
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+# pid file lives in the shift's state dir, not the plugin install dir.
+ROOT="${NIGHT_WORK_ROOT:-$(pwd)}"
+ROOT=$(printf '%s' "$ROOT" | sed 's/\\/\//g')
+PID_FILE="$ROOT/.night-work/keep-awake.pid"
 
 platform() {
   case "$(uname -s)" in
@@ -26,8 +30,8 @@ case "${1:---check}" in
   --start)
     plat=$(platform)
     case "$plat" in
-      darwin) nohup caffeinate -dimsu >/dev/null 2>&1 & echo $! > "$SCRIPT_DIR/.keep-awake.pid" ;;
-      linux) nohup systemd-inhibit --what=idle --why="night-work shift" sleep infinity >/dev/null 2>&1 & echo $! > "$SCRIPT_DIR/.keep-awake.pid" ;;
+      darwin) mkdir -p "$ROOT/.night-work"; nohup caffeinate -dimsu >/dev/null 2>&1 & echo $! > "$PID_FILE" ;;
+      linux) mkdir -p "$ROOT/.night-work"; nohup systemd-inhibit --what=idle --why="night-work shift" sleep infinity >/dev/null 2>&1 & echo $! > "$PID_FILE" ;;
       windows)
         powercfg /change standby-timeout-ac 0 >/dev/null 2>&1
         powercfg /change hibernate-timeout-ac 0 >/dev/null 2>&1
@@ -39,9 +43,9 @@ case "${1:---check}" in
     plat=$(platform)
     case "$plat" in
       darwin | linux)
-        if [ -f "$SCRIPT_DIR/.keep-awake.pid" ]; then
-          kill "$(cat "$SCRIPT_DIR/.keep-awake.pid")" 2>/dev/null || true
-          rm -f "$SCRIPT_DIR/.keep-awake.pid"
+        if [ -f "$PID_FILE" ]; then
+          kill "$(cat "$PID_FILE")" 2>/dev/null || true
+          rm -f "$PID_FILE"
         fi
         ;;
       windows)

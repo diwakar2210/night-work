@@ -2,7 +2,7 @@
 
 **Give any agent CLI a goal at night; wake up to it done — exactly as specified.**
 
-Type `/night-work "complete rows 14 and 22 and report back"`. The skill plans a
+Type `/night-work:plan "complete rows 14 and 22 and report back"`. The skill plans a
 contract from your tracker and requirements (Excel, PDFs — read by the agent
 itself), asks every question upfront, then runs the work in the gap of your
 schedule, guarded, budgeted, and verified. You wake up to one commit per item,
@@ -42,13 +42,18 @@ codex --yolo                               # then /hooks → trust night-work
 Then, in a session that already has your project open:
 
 ```
-/night-work "complete rows 14 and 22 and report back"
+/night-work:plan "complete rows 14 and 22 and report back"
 ```
+(On Codex: `$plan "complete rows 14 and 22 and report back"`.)
 
 The plan phase (~2 min, with you present) asks every open question, checks
 feasibility against the night budget, and writes `.night-work/contract.md`.
 Approve it, walk away; the shift starts at the gap's start (your schedule's
 complement) and writes `result.md` before you sit back down.
+
+- **Branch prefix** is a guard constant: pushes must land on `night-work/*`.
+  A custom `branch_prefix` in yaml only works if `NIGHT_WORK_BRANCH_PREFIX`
+  is also set for the hooks environment — v1 answer: keep `night-work`.
 
 Keeps the machine awake while you don't:
 
